@@ -29,7 +29,14 @@ export function toLocalInput(d: Date): string {
 }
 
 export function stripHtmlPreview(body: string, maxLen = 90): string {
-  const plain = body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const plain = body
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (plain.length <= maxLen) return plain;
   return `${plain.slice(0, maxLen)}...`;
 }

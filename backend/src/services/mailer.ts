@@ -8,8 +8,6 @@ function getTransport(sender: Sender): Transporter {
   let transport = transports.get(sender.id);
   if (!transport) {
     transport = nodemailer.createTransport({
-      pool: true,
-      maxConnections: 2,
       host: sender.host,
       port: sender.port,
       secure: sender.secure,
@@ -17,9 +15,11 @@ function getTransport(sender: Sender): Transporter {
         user: sender.smtpUser,
         pass: sender.smtpPass,
       },
-      connectionTimeout: 30_000,
-      greetingTimeout: 30_000,
-      socketTimeout: 45_000,
+      // Force IPv4 — cloud hosts like Render (Node 24) time out when DNS resolves IPv6 first
+      ...({ family: 4 } as Record<string, unknown>),
+      connectionTimeout: 20_000,
+      greetingTimeout: 20_000,
+      socketTimeout: 30_000,
     });
     transports.set(sender.id, transport);
   }
