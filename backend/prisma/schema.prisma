@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EmailStatus {
+  SCHEDULED
+  PROCESSING
+  SENT
+  FAILED
+}
+
+model User {
+  id        String           @id @default(uuid())
+  googleId  String           @unique
+  email     String           @unique
+  name      String
+  avatarUrl String?
+  createdAt DateTime         @default(now())
+  slack     SlackConnection?
+  campaigns Campaign[]
+  emails    ScheduledEmail[]
+}
+
+model SlackConnection {
+  id         String   @id @default(uuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  webhookUrl String
+  channel    String?
+  teamName   String?
+  createdAt  DateTime @default(now())
+}
+
+model Sender {
+  id        String           @id @default(uuid())
+  email     String           @unique
+  host      String
+  port      Int
+  secure    Boolean          @default(false)
+  smtpUser  String
+  smtpPass  String
+  createdAt DateTime         @default(now())
+  emails    ScheduledEmail[]
+}
+
+model Campaign {
+  id             String           @id @default(uuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject        String
+  body           String           @db.Text
+  startTime      DateTime
+  delaySeconds   Int
+  hourlyLimit    Int
+  total          Int
+  idempotencyKey String?
+  createdAt      DateTime         @default(now())
+  emails         ScheduledEmail[]
+
+  @@unique([userId, idempotencyKey])
+}
+
+model ScheduledEmail {
+  id                  String      @id @default(uuid())
+  campaignId          String
+  campaign            Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId              String
+  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  senderId            String
+  sender              Sender      @relation(fields: [senderId], references: [id])
+  toEmail             String
+  subject             String
+  body                String      @db.Text
+  seq                 Int
+  scheduledAt         DateTime
+  status              EmailStatus @default(SCHEDULED)
+  starred             Boolean     @default(false)
+  attempts            Int         @default(0)
+  rateLimitHits       Int         @default(0)
+  processingStartedAt DateTime?
+  sentAt              DateTime?
+  lastError           String?
+  messageId           String?
+  previewUrl          String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  @@unique([campaignId, toEmail])
+  @@index([userId, status, scheduledAt])
+  @@index([status, scheduledAt])
+}
