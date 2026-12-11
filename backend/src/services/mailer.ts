@@ -8,6 +8,8 @@ function getTransport(sender: Sender): Transporter {
   let transport = transports.get(sender.id);
   if (!transport) {
     transport = nodemailer.createTransport({
+      pool: true,
+      maxConnections: 2,
       host: sender.host,
       port: sender.port,
       secure: sender.secure,
@@ -15,8 +17,9 @@ function getTransport(sender: Sender): Transporter {
         user: sender.smtpUser,
         pass: sender.smtpPass,
       },
-      connectionTimeout: 10_000,
-      socketTimeout: 20_000,
+      connectionTimeout: 30_000,
+      greetingTimeout: 30_000,
+      socketTimeout: 45_000,
     });
     transports.set(sender.id, transport);
   }
