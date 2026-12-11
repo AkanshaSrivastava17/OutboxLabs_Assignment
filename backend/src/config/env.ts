@@ -1,26 +1,32 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+const cleanUrl = z
+  .string()
+  .trim()
+  .url()
+  .transform((u) => u.replace(/\/+$/, ''));
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  FRONTEND_URL: z.string().url(),
-  BACKEND_URL: z.string().url(),
-  DATABASE_URL: z.string().min(1),
-  REDIS_URL: z.string().min(1),
-  ELASTICSEARCH_URL: z.string().url(),
-  ELASTICSEARCH_API_KEY: z.string().default(''),
+  FRONTEND_URL: cleanUrl,
+  BACKEND_URL: cleanUrl,
+  DATABASE_URL: z.string().trim().min(1),
+  REDIS_URL: z.string().trim().min(1),
+  ELASTICSEARCH_URL: cleanUrl,
+  ELASTICSEARCH_API_KEY: z.string().trim().default(''),
   RUN_WORKER_IN_PROCESS: z
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
-  SESSION_SECRET: z.string().min(16, 'SESSION_SECRET must be at least 16 characters'),
-  GOOGLE_CLIENT_ID: z.string().min(1, 'GOOGLE_CLIENT_ID is required'),
-  GOOGLE_CLIENT_SECRET: z.string().min(1, 'GOOGLE_CLIENT_SECRET is required'),
-  GOOGLE_CALLBACK_URL: z.string().url(),
-  SLACK_CLIENT_ID: z.string().default(''),
-  SLACK_CLIENT_SECRET: z.string().default(''),
-  SLACK_REDIRECT_URL: z.string().default(''),
+  SESSION_SECRET: z.string().trim().min(16, 'SESSION_SECRET must be at least 16 characters'),
+  GOOGLE_CLIENT_ID: z.string().trim().min(1, 'GOOGLE_CLIENT_ID is required'),
+  GOOGLE_CLIENT_SECRET: z.string().trim().min(1, 'GOOGLE_CLIENT_SECRET is required'),
+  GOOGLE_CALLBACK_URL: cleanUrl,
+  SLACK_CLIENT_ID: z.string().trim().default(''),
+  SLACK_CLIENT_SECRET: z.string().trim().default(''),
+  SLACK_REDIRECT_URL: z.string().trim().default(''),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).default(5),
   MIN_DELAY_BETWEEN_SENDS_MS: z.coerce.number().int().min(0).default(2000),
   MAX_EMAILS_PER_HOUR_PER_SENDER: z.coerce.number().int().min(1).default(200),
